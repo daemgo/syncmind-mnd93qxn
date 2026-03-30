@@ -1,0 +1,483 @@
+{
+  "meta": {
+    "specVersion": "1.0.0",
+    "specHash": "crm-v1.0.0-20260330",
+    "sourceMode": "spec-driven"
+  },
+  "globalRules": {
+    "dictionary": {
+      "customerScale": [
+        { "value": "小型", "label": "50人以下" },
+        { "value": "中型", "label": "50-200人" },
+        { "value": "大型", "label": "200-1000人" },
+        { "value": "集团", "label": "1000人以上" }
+      ],
+      "customerSource": [
+        { "value": "官网", "label": "官网表单/广告" },
+        { "value": "转介绍", "label": "客户推荐" },
+        { "value": "展会", "label": "线下展会活动" },
+        { "value": "其他", "label": "其他渠道" }
+      ],
+      "customerStatus": [
+        { "value": "潜在客户", "label": "初步接触", "color": "gray" },
+        { "value": "意向客户", "label": "有明确需求", "color": "blue" },
+        { "value": "成交客户", "label": "已签约", "color": "green" },
+        { "value": "已流失", "label": "流失客户", "color": "red" }
+      ],
+      "opportunityStage": [
+        { "value": "线索获取", "label": "初步接触获取线索", "probability": 10, "color": "gray" },
+        { "value": "需求确认", "label": "确认客户需求", "probability": 25, "color": "blue" },
+        { "value": "方案制定", "label": "制定解决方案", "probability": 50, "color": "purple" },
+        { "value": "商务谈判", "label": "商务条款谈判", "probability": 75, "color": "orange" },
+        { "value": "合同签订", "label": "合同签署中", "probability": 90, "color": "green" },
+        { "value": "已成交", "label": "合同已签署", "probability": 100, "color": "green" },
+        { "value": "已失败", "label": "商机失败", "probability": 0, "color": "red" }
+      ],
+      "contractStatus": [
+        { "value": "执行中", "label": "合同执行中", "color": "blue" },
+        { "value": "已完结", "label": "合同已完结", "color": "green" }
+      ],
+      "followupMethod": [
+        { "value": "电话", "label": "电话沟通" },
+        { "value": "拜访", "label": "现场拜访" },
+        { "value": "邮件", "label": "邮件往来" },
+        { "value": "会议", "label": "会议沟通" },
+        { "value": "其他", "label": "其他方式" }
+      ]
+    },
+    "statusFlows": {
+      "opportunityStage": {
+        "flow": ["线索获取", "需求确认", "方案制定", "商务谈判", "合同签订", "已成交"],
+        "failStates": ["已失败"],
+        "terminalStates": ["已成交", "已失败"],
+        "rules": [
+          "阶段只能向前推进，不能回退",
+          "从商务谈判可流转至合同签订或已失败",
+          "已成交、已失败为终止状态，不可再流转",
+          "阶段推进时记录推进时间和操作人"
+        ]
+      },
+      "contractStatus": {
+        "flow": ["执行中", "已完结"],
+        "terminalStates": ["已完结"],
+        "rules": ["执行中可流转至已完结，已完结为终止状态"]
+      }
+    },
+    "roles": [
+      {
+        "id": "salesperson",
+        "name": "销售人员",
+        "permissions": {
+          "customer": "crud-own",
+          "opportunity": "crud-own",
+          "contract": "cu-own",
+          "followup": "crud-own",
+          "statistics": "view-own"
+        }
+      },
+      {
+        "id": "presales",
+        "name": "售前团队",
+        "permissions": {
+          "customer": "view",
+          "opportunity": "view",
+          "contract": "view",
+          "followup": "cud",
+          "statistics": "view"
+        }
+      },
+      {
+        "id": "sales-manager",
+        "name": "销售管理者",
+        "permissions": {
+          "customer": "crud-all",
+          "opportunity": "crud-all",
+          "contract": "crud-all",
+          "followup": "view-all",
+          "statistics": "view-all"
+        }
+      }
+    ]
+  },
+  "sitemap": {
+    "label": "CRM",
+    "icon": "LayoutDashboard",
+    "children": [
+      { "path": "/", "label": "仪表盘", "icon": "LayoutDashboard" },
+      { "path": "/customers", "label": "客户管理", "icon": "Users" },
+      { "path": "/opportunities", "label": "商机管理", "icon": "TrendingUp" },
+      { "path": "/contracts", "label": "合同管理", "icon": "FileText" },
+      { "path": "/followups", "label": "跟进记录", "icon": "MessageSquare" },
+      { "path": "/funnel", "label": "销售漏斗", "icon": "Filter" },
+      { "path": "/statistics", "label": "数据统计", "icon": "BarChart3" }
+    ]
+  },
+  "modules": [
+    {
+      "id": "dashboard",
+      "name": "仪表盘",
+      "path": "/",
+      "layout": "dashboard",
+      "components": [
+        {
+          "id": "kpi-cards",
+          "type": "statistic",
+          "title": "关键指标卡片",
+          "metrics": [
+            { "key": "todayNewCustomers", "label": "今日新增客户", "type": "count" },
+            { "key": "weekNewOpportunities", "label": "本周新增商机", "type": "count" },
+            { "key": "monthDealAmount", "label": "本月成交金额", "type": "money" }
+          ]
+        },
+        {
+          "id": "sales-funnel-preview",
+          "type": "chart",
+          "title": "销售漏斗图",
+          "chartType": "funnel",
+          "dataKeys": ["count", "amount"]
+        },
+        {
+          "id": "recent-followups",
+          "type": "timeline",
+          "title": "最近跟进",
+          "limit": 5
+        },
+        {
+          "id": "todo-list",
+          "type": "timeline",
+          "title": "待办事项",
+          "dataSource": "upcomingFollowups"
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "name": "客户管理",
+      "path": "/customers",
+      "layout": "list",
+      "listConfig": {
+        "columns": [
+          { "key": "name", "label": "客户名称", "type": "link", "width": "200px", "sortable": true, "filterable": true },
+          { "key": "industry", "label": "客户行业", "type": "tag", "width": "100px", "filterable": true },
+          { "key": "scale", "label": "客户规模", "type": "tag", "width": "100px", "filterable": true },
+          { "key": "status", "label": "客户状态", "type": "status", "width": "100px", "sortable": true, "filterable": true },
+          { "key": "owner", "label": "负责人", "type": "avatar", "width": "80px", "filterable": true },
+          { "key": "createdAt", "label": "创建时间", "type": "date", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "actions", "label": "操作", "type": "action", "width": "100px" }
+        ],
+        "filters": [
+          { "key": "name", "label": "客户名称", "type": "search" },
+          { "key": "industry", "label": "客户行业", "type": "multi-select" },
+          { "key": "scale", "label": "客户规模", "type": "multi-select" },
+          { "key": "status", "label": "客户状态", "type": "multi-select" },
+          { "key": "owner", "label": "负责人", "type": "multi-select" },
+          { "key": "createdAt", "label": "创建时间", "type": "date-range" }
+        ],
+        "actions": [
+          { "key": "create", "label": "新建客户", "type": "modal", "form": "customer-form" },
+          { "key": "view", "label": "查看详情", "type": "navigate" },
+          { "key": "edit", "label": "编辑", "type": "modal", "form": "customer-form" },
+          { "key": "delete", "label": "删除", "type": "action", "actionType": "soft-delete" }
+        ]
+      },
+      "detailConfig": {
+        "path": "/customers/:id",
+        "layout": "detail",
+        "sections": [
+          { "key": "basic-info", "label": "基本信息", "type": "description" },
+          { "key": "contacts", "label": "联系人列表", "type": "cards" },
+          { "key": "opportunities", "label": "关联商机", "type": "cards" },
+          { "key": "followups", "label": "跟进记录", "type": "timeline" }
+        ],
+        "fields": [
+          { "key": "name", "label": "客户名称", "type": "text", "required": true, "readonly": true },
+          { "key": "industry", "label": "客户行业", "type": "select", "required": false },
+          { "key": "scale", "label": "客户规模", "type": "select", "required": false },
+          { "key": "region", "label": "所在地区", "type": "text", "required": false },
+          { "key": "source", "label": "客户来源", "type": "select", "required": false },
+          { "key": "status", "label": "客户状态", "type": "status", "required": true },
+          { "key": "owner", "label": "负责人", "type": "avatar", "required": true },
+          { "key": "createdAt", "label": "创建时间", "type": "date", "required": true, "readonly": true }
+        ]
+      },
+      "formConfig": {
+        "layouts": ["modal", "/customers/new", "/customers/:id/edit"],
+        "layout": "form",
+        "fields": [
+          { "key": "name", "label": "客户名称", "type": "text", "required": true, "validation": { "minLength": 2 } },
+          { "key": "industry", "label": "客户行业", "type": "select", "required": false },
+          { "key": "scale", "label": "客户规模", "type": "select", "required": false },
+          { "key": "region", "label": "所在地区", "type": "text", "required": false },
+          { "key": "source", "label": "客户来源", "type": "select", "required": false },
+          { "key": "status", "label": "客户状态", "type": "select", "required": true, "default": "潜在客户" },
+          { "key": "owner", "label": "负责人", "type": "select", "required": true }
+        ]
+      }
+    },
+    {
+      "id": "followup",
+      "name": "销售跟进记录",
+      "path": "/followups",
+      "layout": "list",
+      "listConfig": {
+        "columns": [
+          { "key": "customer", "label": "关联客户", "type": "link", "width": "150px", "sortable": true, "filterable": true },
+          { "key": "method", "label": "跟进方式", "type": "tag", "width": "80px", "filterable": true },
+          { "key": "content", "label": "跟进内容", "type": "text", "width": "300px", "filterable": true },
+          { "key": "followupTime", "label": "跟进时间", "type": "date", "width": "150px", "sortable": true, "filterable": true },
+          { "key": "nextFollowupTime", "label": "下次跟进时间", "type": "date", "width": "150px", "sortable": true, "filterable": true },
+          { "key": "followupBy", "label": "跟进人", "type": "avatar", "width": "80px", "filterable": true },
+          { "key": "actions", "label": "操作", "type": "action", "width": "80px" }
+        ],
+        "filters": [
+          { "key": "customer", "label": "关联客户", "type": "multi-select" },
+          { "key": "method", "label": "跟进方式", "type": "multi-select" },
+          { "key": "followupTime", "label": "跟进时间", "type": "date-range" },
+          { "key": "followupBy", "label": "跟进人", "type": "multi-select" }
+        ],
+        "actions": [
+          { "key": "create", "label": "新建跟进", "type": "modal", "form": "followup-form" }
+        ]
+      },
+      "formConfig": {
+        "layouts": ["modal", "/followups/new"],
+        "layout": "form",
+        "fields": [
+          { "key": "customer", "label": "关联客户", "type": "select", "required": true },
+          { "key": "followupTime", "label": "跟进时间", "type": "date", "required": true, "default": "now" },
+          { "key": "method", "label": "跟进方式", "type": "select", "required": true, "options": ["电话", "拜访", "邮件", "会议", "其他"] },
+          { "key": "content", "label": "跟进内容", "type": "textarea", "required": true, "validation": { "minLength": 10 } },
+          { "key": "nextFollowupTime", "label": "下次跟进时间", "type": "date", "required": false, "validation": { "min": "now" } }
+        ]
+      }
+    },
+    {
+      "id": "opportunity",
+      "name": "商机管理",
+      "path": "/opportunities",
+      "layout": "list",
+      "listConfig": {
+        "columns": [
+          { "key": "name", "label": "商机名称", "type": "link", "width": "200px", "sortable": true, "filterable": true },
+          { "key": "customer", "label": "关联客户", "type": "link", "width": "150px", "sortable": true, "filterable": true },
+          { "key": "amount", "label": "商机金额", "type": "money", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "stage", "label": "商机阶段", "type": "status", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "probability", "label": "赢单概率", "type": "progress", "width": "100px", "sortable": true, "filterable": true },
+          { "key": "expectedCloseDate", "label": "预计成交日期", "type": "date", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "owner", "label": "负责人", "type": "avatar", "width": "80px", "filterable": true },
+          { "key": "actions", "label": "操作", "type": "action", "width": "100px" }
+        ],
+        "filters": [
+          { "key": "name", "label": "商机名称", "type": "search" },
+          { "key": "customer", "label": "关联客户", "type": "multi-select" },
+          { "key": "stage", "label": "商机阶段", "type": "multi-select" },
+          { "key": "amount", "label": "商机金额", "type": "range" },
+          { "key": "expectedCloseDate", "label": "预计成交日期", "type": "date-range" },
+          { "key": "owner", "label": "负责人", "type": "multi-select" }
+        ],
+        "actions": [
+          { "key": "create", "label": "新建商机", "type": "modal", "form": "opportunity-form" },
+          { "key": "view", "label": "查看详情", "type": "navigate" },
+          { "key": "advance", "label": "推进阶段", "type": "action", "actionType": "stage-advance" },
+          { "key": "edit", "label": "编辑", "type": "modal", "form": "opportunity-form" }
+        ]
+      },
+      "detailConfig": {
+        "path": "/opportunities/:id",
+        "layout": "detail",
+        "sections": [
+          { "key": "basic-info", "label": "基本信息", "type": "description" },
+          { "key": "stage-progress", "label": "阶段进度", "type": "steps" },
+          { "key": "followups", "label": "跟进记录", "type": "timeline" },
+          { "key": "quote-history", "label": "报价历史", "type": "cards" }
+        ],
+        "fields": [
+          { "key": "name", "label": "商机名称", "type": "text", "required": true, "readonly": true },
+          { "key": "customer", "label": "关联客户", "type": "link", "required": true, "readonly": true },
+          { "key": "amount", "label": "商机金额", "type": "money", "required": true },
+          { "key": "expectedCloseDate", "label": "预计成交日期", "type": "date", "required": false },
+          { "key": "stage", "label": "商机阶段", "type": "status", "required": true },
+          { "key": "owner", "label": "负责人", "type": "avatar", "required": true },
+          { "key": "competitor", "label": "竞争对手", "type": "text", "required": false },
+          { "key": "probability", "label": "赢单概率", "type": "progress", "required": true, "readonly": true },
+          { "key": "remark", "label": "备注", "type": "textarea", "required": false },
+          { "key": "createdAt", "label": "创建时间", "type": "date", "required": true, "readonly": true }
+        ]
+      },
+      "formConfig": {
+        "layouts": ["modal", "/opportunities/new", "/opportunities/:id/edit"],
+        "layout": "form",
+        "fields": [
+          { "key": "name", "label": "商机名称", "type": "text", "required": true, "validation": { "minLength": 2 } },
+          { "key": "customer", "label": "关联客户", "type": "select", "required": true },
+          { "key": "amount", "label": "商机金额", "type": "money", "required": true, "validation": { "min": 0 } },
+          { "key": "expectedCloseDate", "label": "预计成交日期", "type": "date", "required": false },
+          { "key": "stage", "label": "商机阶段", "type": "select", "required": true, "default": "线索获取" },
+          { "key": "owner", "label": "负责人", "type": "select", "required": true },
+          { "key": "competitor", "label": "竞争对手", "type": "text", "required": false },
+          { "key": "remark", "label": "备注", "type": "textarea", "required": false }
+        ]
+      }
+    },
+    {
+      "id": "funnel",
+      "name": "销售漏斗",
+      "path": "/funnel",
+      "layout": "dashboard",
+      "components": [
+        {
+          "id": "funnel-chart",
+          "type": "chart",
+          "title": "漏斗图",
+          "chartType": "funnel",
+          "dataDimensions": ["count", "amount"],
+          "interactions": [{ "type": "click", "action": "navigate", "target": "/opportunities?stage={stage}" }]
+        },
+        {
+          "id": "conversion-rates",
+          "type": "statistic",
+          "title": "阶段转化率",
+          "displayType": "percent-arrow"
+        },
+        {
+          "id": "stage-details",
+          "type": "table",
+          "title": "阶段明细表",
+          "columns": [
+            { "key": "stageName", "label": "阶段名称", "type": "text" },
+            { "key": "opportunityCount", "label": "商机数量", "type": "number" },
+            { "key": "opportunityAmount", "label": "商机金额", "type": "money" },
+            { "key": "countPercent", "label": "数量占比", "type": "percent" },
+            { "key": "amountPercent", "label": "金额占比", "type": "percent" },
+            { "key": "conversionRate", "label": "转化率", "type": "percent" }
+          ]
+        }
+      ],
+      "funnelStages": [
+        { "stage": "线索获取", "probability": 10 },
+        { "stage": "需求确认", "probability": 25 },
+        { "stage": "方案制定", "probability": 50 },
+        { "stage": "商务谈判", "probability": 75 },
+        { "stage": "合同签订", "probability": 90 }
+      ]
+    },
+    {
+      "id": "contract",
+      "name": "合同管理",
+      "path": "/contracts",
+      "layout": "list",
+      "listConfig": {
+        "columns": [
+          { "key": "contractNo", "label": "合同编号", "type": "text", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "name", "label": "合同名称", "type": "link", "width": "200px", "sortable": true, "filterable": true },
+          { "key": "opportunity", "label": "关联商机", "type": "link", "width": "150px", "sortable": true, "filterable": true },
+          { "key": "amount", "label": "合同金额", "type": "money", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "status", "label": "合同状态", "type": "status", "width": "100px", "sortable": true, "filterable": true },
+          { "key": "signDate", "label": "签约日期", "type": "date", "width": "120px", "sortable": true, "filterable": true },
+          { "key": "owner", "label": "负责人", "type": "avatar", "width": "80px", "filterable": true },
+          { "key": "actions", "label": "操作", "type": "action", "width": "80px" }
+        ],
+        "filters": [
+          { "key": "contractNo", "label": "合同编号", "type": "search" },
+          { "key": "name", "label": "合同名称", "type": "search" },
+          { "key": "opportunity", "label": "关联商机", "type": "multi-select" },
+          { "key": "status", "label": "合同状态", "type": "multi-select" },
+          { "key": "amount", "label": "合同金额", "type": "range" },
+          { "key": "signDate", "label": "签约日期", "type": "date-range" },
+          { "key": "owner", "label": "负责人", "type": "multi-select" }
+        ],
+        "actions": [
+          { "key": "create", "label": "新建合同", "type": "modal", "form": "contract-form" },
+          { "key": "view", "label": "查看详情", "type": "navigate" },
+          { "key": "edit", "label": "编辑", "type": "modal", "form": "contract-form" }
+        ]
+      },
+      "detailConfig": {
+        "path": "/contracts/:id",
+        "layout": "detail",
+        "sections": [
+          { "key": "basic-info", "label": "基本信息", "type": "description" },
+          { "key": "related-info", "label": "关联信息", "type": "description" },
+          { "key": "invoice-records", "label": "收票记录", "type": "cards" },
+          { "key": "operation-logs", "label": "操作日志", "type": "timeline" }
+        ],
+        "fields": [
+          { "key": "contractNo", "label": "合同编号", "type": "text", "required": true, "readonly": true, "autoGenerate": true },
+          { "key": "name", "label": "合同名称", "type": "text", "required": true },
+          { "key": "opportunity", "label": "关联商机", "type": "link", "required": true, "readonly": true },
+          { "key": "amount", "label": "合同金额", "type": "money", "required": true },
+          { "key": "signDate", "label": "签约日期", "type": "date", "required": false },
+          { "key": "status", "label": "合同状态", "type": "status", "required": true },
+          { "key": "owner", "label": "负责人", "type": "avatar", "required": true },
+          { "key": "remark", "label": "备注", "type": "textarea", "required": false },
+          { "key": "createdAt", "label": "创建时间", "type": "date", "required": true, "readonly": true }
+        ]
+      },
+      "formConfig": {
+        "layouts": ["modal", "/contracts/new", "/contracts/:id/edit"],
+        "layout": "form",
+        "fields": [
+          { "key": "name", "label": "合同名称", "type": "text", "required": true, "validation": { "minLength": 2 } },
+          { "key": "opportunity", "label": "关联商机", "type": "select", "required": true },
+          { "key": "amount", "label": "合同金额", "type": "money", "required": true, "validation": { "min": 0 } },
+          { "key": "signDate", "label": "签约日期", "type": "date", "required": false },
+          { "key": "status", "label": "合同状态", "type": "select", "required": true, "default": "执行中" },
+          { "key": "owner", "label": "负责人", "type": "select", "required": true },
+          { "key": "remark", "label": "备注", "type": "textarea", "required": false }
+        ]
+      }
+    },
+    {
+      "id": "statistics",
+      "name": "数据统计",
+      "path": "/statistics",
+      "layout": "dashboard",
+      "components": [
+        {
+          "id": "time-filter",
+          "type": "custom",
+          "title": "时间筛选",
+          "options": ["today", "week", "month", "year", "custom"]
+        },
+        {
+          "id": "kpi-metrics",
+          "type": "statistic",
+          "title": "关键指标",
+          "metrics": [
+            { "key": "todayNewCustomers", "label": "今日新增客户" },
+            { "key": "weekNewOpportunities", "label": "本周新增商机" },
+            { "key": "monthDealAmount", "label": "本月成交金额" }
+          ]
+        },
+        {
+          "id": "deal-trend",
+          "type": "chart",
+          "title": "成交金额趋势",
+          "chartType": "line",
+          "dimensions": ["month", "amount"]
+        },
+        {
+          "id": "opportunity-stage-distribution",
+          "type": "chart",
+          "title": "商机阶段分布",
+          "chartType": "pie",
+          "dimensions": ["stage", "count", "amount"]
+        },
+        {
+          "id": "sales-ranking",
+          "type": "chart",
+          "title": "销售业绩排行",
+          "chartType": "bar",
+          "dimensions": ["salesperson", "dealAmount"]
+        },
+        {
+          "id": "customer-source-distribution",
+          "type": "chart",
+          "title": "客户来源分布",
+          "chartType": "pie",
+          "dimensions": ["source", "customerCount"]
+        }
+      ]
+    }
+  ]
+}
